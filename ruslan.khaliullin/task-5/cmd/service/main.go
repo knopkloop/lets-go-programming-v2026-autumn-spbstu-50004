@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
+	"log"
 	"time"
 
 	"github.com/knopkloop/task-5/pkg/conveyer"
@@ -28,18 +28,18 @@ func main() {
 	go func() {
 		if err := conv.Run(ctx); err != nil {
 			if errors.Is(err, handlers.ErrCantBeDecorated) {
-				fmt.Println("decoration error:", err)
+				log.Println("decoration error:", err)
 
 				return
 			}
 
-			fmt.Println("conveyer stopped:", err)
+			log.Println("conveyer stopped:", err)
 		}
 	}()
 
 	if err := conv.Send("input", "hello world"); err != nil {
 		if errors.Is(err, conveyer.ErrChanNotFound) {
-			fmt.Println("channel error:", err)
+			log.Println("channel error:", err)
 		}
 
 		return
@@ -47,10 +47,10 @@ func main() {
 
 	result, err := conv.Recv("result")
 	if err != nil {
-		fmt.Println("receive error:", err)
+		log.Println("receive error:", err)
 
 		return
 	}
 
-	fmt.Println("result:", result)
+	log.Println("result:", result)
 }
