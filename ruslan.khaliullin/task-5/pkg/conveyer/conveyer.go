@@ -33,29 +33,32 @@ func New(size int) *Conveyer {
 	}
 
 	return &Conveyer{
-		size:     size,
-		channels: make(map[string]chan string),
-		tasks:    make([]handlerTask, 0),
+		size:      size,
+		mu:        sync.RWMutex{},
+		channels:  make(map[string]chan string),
+		tasks:     make([]handlerTask, 0),
+		closed:    false,
+		closeOnce: sync.Once{},
 	}
 }
 
 func (c *Conveyer) getOrCreateChan(name string) chan string {
-	ch, exists := c.channels[name]
+	channel, exists := c.channels[name]
 	if !exists {
-		ch = make(chan string, c.size)
-		c.channels[name] = ch
+		channel = make(chan string, c.size)
+		c.channels[name] = channel
 	}
 
-	return ch
+	return channel
 }
 
 func (c *Conveyer) getChan(name string) (chan string, bool) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 
-	ch, exists := c.channels[name]
+	channel, exists := c.channels[name]
 
-	return ch, exists
+	return channel, exists
 }
 
 func (c *Conveyer) closeAllChannels() {
@@ -65,8 +68,8 @@ func (c *Conveyer) closeAllChannels() {
 
 		c.closed = true
 
-		for _, ch := range c.channels {
-			close(ch)
+		for _, channel := range c.channels {
+			close(channel)
 		}
 	})
 }
@@ -80,25 +83,25 @@ func (c *Conveyer) Send(input string, data string) error {
 		return ErrConveyerClosed
 	}
 
-	ch, exists := c.channels[input]
+	channel, exists := c.channels[input]
 	c.mu.RUnlock()
 
 	if !exists {
 		return ErrChanNotFound
 	}
 
-	ch <- data
+	channel <- data
 
 	return nil
 }
 
 func (c *Conveyer) Recv(output string) (string, error) {
-	ch, exists := c.getChan(output)
+	channel, exists := c.getChan(output)
 	if !exists {
 		return "", ErrChanNotFound
 	}
 
-	val, ok := <-ch
+	val, ok := <-channel
 	if !ok {
 		return undefinedValue, nil
 	}

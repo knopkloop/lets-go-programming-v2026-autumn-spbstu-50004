@@ -17,27 +17,28 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	c.mu.RUnlock()
 
 	var (
-		wg       sync.WaitGroup
-		errOnce  sync.Once
-		firstErr error
+		waitGroup sync.WaitGroup
+		errOnce   sync.Once
+		firstErr  error
 	)
 
 	for _, task := range tasks {
-		wg.Add(1)
+		waitGroup.Add(1)
 
-		go func(t handlerTask) {
-			defer wg.Done()
+		go func(taskFn handlerTask) {
+			defer waitGroup.Done()
 
-			if err := t(runCtx); err != nil {
+			if err := taskFn(runCtx); err != nil {
 				errOnce.Do(func() {
 					firstErr = fmt.Errorf("handler execution failed: %w", err)
+
 					cancel()
 				})
 			}
 		}(task)
 	}
 
-	wg.Wait()
+	waitGroup.Wait()
 
 	return firstErr
 }
