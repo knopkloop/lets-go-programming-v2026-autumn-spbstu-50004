@@ -11,8 +11,9 @@ import (
 )
 
 const (
-	queryGetNames = "SELECT name FROM users"
-	columnName    = "name"
+	queryGetNames       = "SELECT name FROM users"
+	queryGetUniqueNames = "SELECT DISTINCT name FROM users"
+	columnName          = "name"
 )
 
 var (
@@ -30,6 +31,26 @@ type dbTestCase struct {
 
 func TestDBService_GetNames(t *testing.T) {
 	t.Parallel()
+
+	runSelectNamesTest(t, queryGetNames, func(service db.DBService) ([]string, error) {
+		return service.GetNames()
+	})
+}
+
+func TestDBService_GetUniqueNames(t *testing.T) {
+	t.Parallel()
+
+	runSelectNamesTest(t, queryGetUniqueNames, func(service db.DBService) ([]string, error) {
+		return service.GetUniqueNames()
+	})
+}
+
+func runSelectNamesTest(
+	t *testing.T,
+	expectedSQL string,
+	action func(service db.DBService) ([]string, error),
+) {
+	t.Helper()
 
 	testCases := []dbTestCase{
 		{
@@ -78,14 +99,14 @@ func TestDBService_GetNames(t *testing.T) {
 
 			service := db.New(mockDB)
 
-			expectedQuery := mock.ExpectQuery(queryGetNames)
+			expectedQuery := mock.ExpectQuery(expectedSQL)
 			if testCase.queryErr != nil {
 				expectedQuery.WillReturnError(testCase.queryErr)
 			} else {
 				expectedQuery.WillReturnRows(testCase.rows)
 			}
 
-			actual, err := service.GetNames()
+			actual, err := action(service)
 
 			if testCase.expectError {
 				require.Error(t, err)
