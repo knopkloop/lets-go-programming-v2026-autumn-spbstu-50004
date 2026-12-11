@@ -8,8 +8,8 @@ import (
 
 func (c *Conveyer) Run(ctx context.Context) error {
 	runCtx, cancel := context.WithCancel(ctx)
-	defer cancel()
 	defer c.closeAllChannels()
+	defer cancel()
 
 	c.mu.RLock()
 	tasks := make([]handlerTask, len(c.tasks))
