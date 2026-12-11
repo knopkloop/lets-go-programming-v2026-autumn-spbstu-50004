@@ -8,6 +8,7 @@ import (
 
 func (c *Conveyer) Run(ctx context.Context) error {
 	runCtx, cancel := context.WithCancel(ctx)
+
 	defer c.closeAllChannels()
 	defer cancel()
 
